@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design System Studio — Dressing Numérique</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="design-system.css" />
+</head>
+<body style="padding: 32px 20px;">
+  <main style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px;">
+
+    <header class="ds-card" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <span class="ds-badge" style="margin-bottom: 10px;">W3C Design Tokens • WCAG AA</span>
+        <h1 class="h1">Design System — Dressing Numérique</h1>
+        <p class="caption" style="font-size: 14px; margin-top: 4px;">
+          Nuancier Beige &amp; Taupe minimaliste basé sur les standards de Design System Studio.
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <span class="ds-badge badge-sage">Contraste AA vérifié</span>
+        <span class="ds-badge">375px / 1280px+</span>
+      </div>
+    </header>
+
+    <!-- 1. Palette & Contrastes WCAG -->
+    <section class="ds-card">
+      <h2 class="h2" style="margin-bottom: 16px;">1. Palette de couleurs &amp; Tokens (--ds-*)</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-bg-canvas); border-bottom: 1px solid var(--ds-border-subtle);"></div>
+          <div style="padding: 10px;"><strong>Ivory Whisper</strong><div class="caption">--ds-bg-canvas • #FAF7F2</div></div>
+        </div>
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-bg-surface);"></div>
+          <div style="padding: 10px;"><strong>Soft Linen</strong><div class="caption">--ds-bg-surface • #F6F0E6</div></div>
+        </div>
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-bg-elevated);"></div>
+          <div style="padding: 10px;"><strong>Vanilla Cream</strong><div class="caption">--ds-bg-elevated • #EFE3CE</div></div>
+        </div>
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-action-primary);"></div>
+          <div style="padding: 10px;"><strong>Warm Taupe AA</strong><div class="caption">--ds-action-primary • #826D5C</div></div>
+        </div>
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-accent-warm);"></div>
+          <div style="padding: 10px;"><strong>Terracotta Douce</strong><div class="caption">--ds-accent-warm • #B87256</div></div>
+        </div>
+        <div style="background: #fff; border: 1px solid var(--ds-border-subtle); border-radius: 12px; overflow: hidden;">
+          <div style="height: 68px; background: var(--ds-text-primary);"></div>
+          <div style="padding: 10px;"><strong>Moka Profond</strong><div class="caption">--ds-text-primary • #3B322C</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Typographie -->
+    <section class="ds-card">
+      <h2 class="h2" style="margin-bottom: 16px;">2. Échelle Typographique</h2>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div><span class="caption">Heading 1 • Cormorant Garamond 32px</span><div class="h1">Bonjour, prête pour la journée ?</div></div>
+        <div><span class="caption">Heading 2 • Cormorant Garamond 24px</span><div class="h2">Suggestions de votre Styliste</div></div>
+        <div><span class="caption">Heading 3 • Plus Jakarta Sans 16px SemiBold</span><div class="h3">Trench-coat ceinturé</div></div>
+        <div><span class="caption">Body • Plus Jakarta Sans 15px</span><p>Texte courant avec contraste élevé sur fond Ivory Whisper.</p></div>
+      </div>
+    </section>
+
+    <!-- 3. Boutons, Badges & Formulaires -->
+    <section class="two-col-grid">
+      <div class="ds-card" style="display: flex; flex-direction: column; gap: 14px;">
+        <h2 class="h2">3. Boutons &amp; Badges</h2>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="ds-btn ds-btn-primary">Action Principale</button>
+          <button class="ds-btn ds-btn-secondary">Secondaire</button>
+          <button class="ds-btn ds-btn-ghost">Ghost</button>
+          <button class="ds-btn ds-btn-danger">Supprimer</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span class="ds-badge">Neutre</span>
+          <span class="ds-badge badge-sage">Imperméable</span>
+          <span class="ds-badge badge-warm">Sensible pluie</span>
+        </div>
+      </div>
+
+      <div class="ds-card" style="display: flex; flex-direction: column; gap: 12px;">
+        <h2 class="h2">4. Champs de saisie</h2>
+        <div class="form-group">
+          <label class="form-label" for="demo-input">Nom de la pièce</label>
+          <input id="demo-input" class="ds-input" placeholder="Ex. Pull col roulé laine avoine" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="demo-select">Catégorie</label>
+          <select id="demo-select" class="ds-select">
+            <option>Manteaux</option>
+            <option>Hauts</option>
+            <option>Bas</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Avatars, Contrôles & Alertes -->
+    <section class="two-col-grid">
+      <div class="ds-card" style="display: flex; flex-direction: column; gap: 16px;">
+        <h2 class="h2">5. Avatars &amp; Contrôles interactifs</h2>
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <div class="ds-avatar ds-avatar-sm">CL</div>
+          <div class="ds-avatar">
+            CL
+            <span class="ds-avatar-status" title="En ligne"></span>
+          </div>
+          <div class="ds-avatar ds-avatar-lg">
+            <img src="../../public/images/garments/trench-coat.jpg" alt="Avatar" />
+          </div>
+          <button class="ds-icon-button" aria-label="Favori">♥</button>
+        </div>
+
+        <div class="ds-segmented" style="width: fit-content;">
+          <button class="ds-segmented-btn active">Tout</button>
+          <button class="ds-segmented-btn">Travail</button>
+          <button class="ds-segmented-btn">Soirée</button>
+        </div>
+
+        <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+          <label class="ds-switch">
+            <span class="ds-switch-track active"><span class="ds-switch-thumb"></span></span>
+            Exclure le daim
+          </label>
+          <label class="ds-checkbox"><input type="checkbox" checked /> Imperméable</label>
+          <label class="ds-radio"><input type="radio" name="r" checked /> Minimaliste</label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Seuil de température manteau (12 °C)</label>
+          <input type="range" class="ds-slider" min="0" max="25" value="12" />
+        </div>
+      </div>
+
+      <div class="ds-card" style="display: flex; flex-direction: column; gap: 14px;">
+        <h2 class="h2">6. DropZone, Alertes &amp; Tableau</h2>
+        <div class="ds-dropzone">
+          Glissez une photo de vêtement ici ou cliquez pour importer
+        </div>
+        <div class="ds-alert ds-alert-success">Tenue adaptée à la météo actuelle.</div>
+        <div class="ds-alert ds-alert-warning">Pluie prévue : le daim est exclu automatiquement.</div>
+        <table class="ds-table">
+          <thead>
+            <tr><th>Pièce</th><th>Matière</th><th>Usage</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Trench-coat</td><td>Coton</td><td>Travail</td></tr>
+            <tr><td>Pull avoine</td><td>Laine</td><td>Hiver</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

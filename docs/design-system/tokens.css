@@ -1,0 +1,48 @@
+/* ==========================================================================
+   W3C DESIGN TOKENS — DRESSING NUMÉRIQUE (Design System Studio)
+   ========================================================================== */
+
+:root {
+  /* Surfaces & Fonds */
+  --ds-bg-canvas: #FAF7F2;          /* Ivory Whisper */
+  --ds-bg-surface: #F6F0E6;         /* Soft Linen */
+  --ds-bg-elevated: #EFE3CE;        /* Vanilla Cream */
+  --ds-border-subtle: #E0D1B8;      /* Oatmeal */
+  --ds-border-strong: #3B322C;      /* Moka Profond */
+
+  /* Textes (WCAG AA vérifiés) */
+  --ds-text-primary: #3B322C;       /* Contraste 11.4:1 sur Canvas */
+  --ds-text-secondary: #685C54;     /* Contraste 5.5:1 sur Canvas */
+  --ds-text-muted: #7A6E65;
+
+  /* Actions & Accents */
+  --ds-action-primary: #826D5C;     /* Warm Taupe AA (4.7:1 sur blanc) */
+  --ds-action-primary-hover: #6D5A4B;
+  --ds-on-action-primary: #FFFFFF;
+  --ds-accent-secondary: #C8B39A;   /* Sandy Beige */
+  --ds-accent-warm: #B87256;        /* Terracotta Douce */
+
+  /* Statuts */
+  --ds-status-success: #4D6B48;
+  --ds-status-warning: #A6652E;
+  --ds-status-danger: #9E3B3B;
+
+  /* Typographie */
+  --ds-font-heading: 'Cormorant Garamond', Georgia, serif;
+  --ds-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ds-font-mono: 'JetBrains Mono', Consolas, monospace;
+
+  /* Rayons & Ombres */
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-pill: 9999px;
+
+  --ds-shadow-xs: 0 2px 6px rgba(59, 50, 44, 0.04);
+  --ds-shadow-sm: 0 8px 24px rgba(59, 50, 44, 0.06);
+  --ds-shadow-md: 0 20px 50px rgba(59, 50, 44, 0.14);
+
+  /* Transitions */
+  --ds-duration-fast: 160ms;
+  --ds-ease-standard: cubic-bezier(0.25, 0.8, 0.25, 1);
+}

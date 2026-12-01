@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dressing Numérique — Accueil</title>
+    <!-- Lien vers ton Design System CSS -->
+    <link rel="stylesheet" href="design-system.css">
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- BARRE DE NAVIGATION LATÉRALE -->
+        <aside class="sidebar">
+            <div style="padding: 8px 16px 24px;">
+                <h2 class="h2" style="letter-spacing: -0.5px;">Dressing<br><span
+                        style="color: var(--accent-primary);">Numérique</span></h2>
+            </div>
+
+            <nav style="display: flex; flex-direction: column; gap: 6px;">
+                <a href="#" class="nav-item active">Accueil</a>
+                <a href="#" class="nav-item">Mon Dressing</a>
+                <a href="#" class="nav-item">Créateur de tenues</a>
+                <a href="#" class="nav-item">Calendrier & Valises</a>
+                <a href="#" class="nav-item">Météo & Couleurs</a>
+                <a href="#" class="nav-item">Favoris</a>
+                <a href="#" class="nav-item">Statistiques</a>
+                <a href="#" class="nav-item">Profil</a>
+            </nav>
+
+            <div style="margin-top: auto; padding-top: 24px;">
+                <button class="btn btn-primary" style="width: 100%;">+ Ajouter une pièce</button>
+            </div>
+        </aside>
+
+        <!-- CONTENU PRINCIPAL -->
+        <main class="main-content">
+
+            <!-- En-tête de la page -->
+            <header
+                style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <p class="caption">MARDI 1 DÉCEMBRE 2026 • PARIS</p>
+                    <h1 class="h1">Bonjour, prête pour la journée ?</h1>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn btn-secondary">Essayage virtuel IA</button>
+                    <button class="btn btn-primary">Composer une tenue</button>
+                </div>
+            </header>
+
+            <!-- WIDGET MÉTÉO (Données simulées Open-Meteo) -->
+            <section class="weather-widget" style="margin-bottom: var(--space-xl);">
+                <div>
+                    <span class="badge" style="margin-bottom: 8px;">Météo en direct • Open-Meteo</span>
+                    <h3 class="h3">Matinée fraîche et averses éparses</h3>
+                    <p class="weather-alert" style="margin-top: 4px;">
+                        ⚠️ Pluie prévue : le daim a été automatiquement exclu et un manteau est recommandé (&lt; 12 °C).
+                    </p>
+                </div>
+                <div style="text-align: right;">
+                    <div class="weather-temp">9°C</div>
+                    <p class="caption">Ressenti 7°C • Humidité 82%</p>
+                </div>
+            </section>
+
+            <!-- SUGGESTION DE L'AGENT IA -->
+            <section style="margin-bottom: var(--space-2xl);">
+                <h2 class="h2" style="margin-bottom: var(--space-md);">Suggestion de votre Styliste IA</h2>
+                <div class="ai-bubble">
+                    <p style="margin-bottom: 8px;">
+                        <strong>✨ Tenue conseillée pour le travail aujourd'hui :</strong>
+                    </p>
+                    <p style="color: var(--text-secondary);">
+                        Compte tenu des 9°C et de l'humidité, j'ai associé votre <strong>pull en maille avoine</strong>
+                        avec le <strong>pantalon fluide moka</strong> et votre <strong>trench imperméable</strong>. Les
+                        teintes s'harmonisent selon une palette analogique chaude.
+                    </p>
+                </div>
+            </section>
+
+            <!-- GRILLE DES PIÈCES DE LA TENUE DU JOUR + SUGGESTION SHOPPING -->
+            <section>
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
+                    <h2 class="h2">Les pièces sélectionnées</h2>
+                    <a href="#"
+                        style="color: var(--accent-primary); font-size: 14px; font-weight: 600; text-decoration: none;">Voir
+                        tout le dressing →</a>
+                </div>
+
+                <div class="wardrobe-grid">
+
+                    <!-- Carte Vêtement 1 -->
+                    <article class="garment-card">
+                        <div class="garment-image-wrapper">
+                            <span class="color-swatch" style="background-color: #C8B39A;"
+                                title="Couleur dominante : Sandy Beige"></span>
+                            <div
+                                style="width: 100%; height: 100%; background-color: #EFE3CE; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 13px;">
+                                [Photo Trench-coat]
+                            </div>
+                        </div>
+                        <h3 class="h3">Trench-coat ceinturé</h3>
+                        <p class="caption">Manteaux • Travail</p>
+                        <div style="margin-top: 10px;">
+                            <span class="badge">Imperméable</span>
+                        </div>
+                    </article>
+
+                    <!-- Carte Vêtement 2 -->
+                    <article class="garment-card">
+                        <div class="garment-image-wrapper">
+                            <span class="color-swatch" style="background-color: #F6F0E6;"
+                                title="Couleur dominante : Soft Linen"></span>
+                            <div
+                                style="width: 100%; height: 100%; background-color: #FAF7F2; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 13px;">
+                                [Photo Pull Maille]
+                            </div>
+                        </div>
+                        <h3 class="h3">Pull col roulé laine</h3>
+                        <p class="caption">Hauts • Travail / Week-end</p>
+                        <div style="margin-top: 10px;">
+                            <span class="badge">Chaud (&lt; 12°C)</span>
+                        </div>
+                    </article>
+
+                    <!-- Carte Vêtement 3 -->
+                    <article class="garment-card">
+                        <div class="garment-image-wrapper">
+                            <span class="color-swatch" style="background-color: #3B322C;"
+                                title="Couleur dominante : Moka"></span>
+                            <div
+                                style="width: 100%; height: 100%; background-color: #E0D1B8; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 13px;">
+                                [Photo Pantalon]
+                            </div>
+                        </div>
+                        <h3 class="h3">Pantalon tailleur large</h3>
+                        <p class="caption">Bas • Travail</p>
+                        <div style="margin-top: 10px;">
+                            <span class="badge">Favori ♥</span>
+                        </div>
+                    </article>
+
+                    <!-- Carte Pièce Manquante (Fake Store API) -->
+                    <article class="shopping-card"
+                        style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <span class="badge"
+                                style="background-color: var(--accent-secondary); color: white; margin-bottom: 12px;">Idée
+                                Shopping • Sans doublon</span>
+                            <h3 class="h3" style="margin-bottom: 8px;">Bottines en cuir lisse taupe</h3>
+                            <p class="caption" style="margin-bottom: 16px;">
+                                Vous n'avez pas de chaussures imperméables assorties à cette tenue. Cette pièce
+                                complèterait 5 looks de votre dressing.
+                            </p>
+                        </div>
+                        <button class="btn btn-secondary" style="width: 100%; height: 38px; font-size: 13px;">Voir sur
+                            le catalogue</button>
+                    </article>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+</body>
+
+</html>

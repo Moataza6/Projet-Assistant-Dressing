@@ -1,0 +1,13 @@
+# Dépendances & Builds
+node_modules/
+dist/
+.vite/
+
+# Variables d'environnement et secrets (ne jamais commiter)
+.env
+.env.local
+.env.*.local
+
+# Fichiers système
+.DS_Store
+Thumbs.db
