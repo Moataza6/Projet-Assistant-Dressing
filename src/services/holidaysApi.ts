@@ -3,7 +3,7 @@ import { HolidayItem } from '../types/dressing';
 
 const FALLBACK_HOLIDAYS_2026: HolidayItem[] = [
   { date: '2026-01-01', localName: 'Jour de l’an', name: "New Year's Day" },
-  { date: '2026-04-06', localName: 'Lundi de Pâques', name: 'Easter Monday" ' },
+  { date: '2026-04-06', localName: 'Lundi de Pâques', name: 'Easter Monday' },
   { date: '2026-05-01', localName: 'Fête du Travail', name: 'Labour Day' },
   { date: '2026-05-08', localName: 'Victoire 1945', name: 'Victory in Europe Day' },
   { date: '2026-05-14', localName: 'Ascension', name: 'Ascension Day' },
