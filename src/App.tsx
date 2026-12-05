@@ -38,7 +38,7 @@ import { StatsShoppingPage } from './pages/StatsShoppingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AIAgentDrawer } from './components/AIAgentDrawer';
 
-const STORAGE_KEY = 'dressing_numerique_state_v2';
+const STORAGE_KEY = 'dressing_numerique_state_v7';
 
 function loadSavedState() {
   try {
@@ -209,6 +209,8 @@ export const App: React.FC = () => {
             weather={weather}
             wardrobe={wardrobe}
             outfits={outfits}
+            events={events}
+            holidays={holidays}
             recommendations={recommendations}
             onNavigate={setPage}
             onOpenAI={() => setAiDrawerOpen(true)}

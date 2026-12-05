@@ -790,6 +790,27 @@ h3, .h3 {
   color: var(--ds-status-danger);
 }
 
+/* Carrousel horizontal défilant pour les vêtements */
+.wardrobe-carousel-wrapper {
+  position: relative;
+}
+
+.wardrobe-carousel {
+  display: flex;
+  gap: var(--space-lg);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 6px 2px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-accent-secondary) transparent;
+}
+
+.wardrobe-carousel .garment-card {
+  flex: 0 0 250px;
+  scroll-snap-align: start;
+}
+
 @media (max-width: 960px) {
   .two-col-grid, .three-col-grid {
     grid-template-columns: 1fr;

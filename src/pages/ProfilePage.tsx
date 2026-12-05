@@ -72,7 +72,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">Ville par défaut (Open-Meteo)</label>
+              <label className="form-label">Ville par défaut</label>
               <input
                 className="input-field"
                 value={form.city}
@@ -204,23 +204,42 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setCameraOpen(true)}
-              >
-                <Camera size={14} /> Prendre une photo (Caméra)
-              </button>
-              <label className="btn btn-secondary btn-sm">
-                <Upload size={14} /> Importer une photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => handlePhotoFile(e.target.files?.[0])}
-                />
-              </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setCameraOpen(true)}
+                >
+                  <Camera size={14} /> Prendre une photo (Caméra)
+                </button>
+                <label className="btn btn-secondary btn-sm">
+                  <Upload size={14} /> Importer une photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => handlePhotoFile(e.target.files?.[0])}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span className="caption">Ou choisir un avatar :</span>
+                <button
+                  type="button"
+                  className={`tab-pill ${form.userPhotoUrl === '/images/avatars/femme.jpg' ? 'active' : ''}`}
+                  onClick={() => setForm((prev) => ({ ...prev, userPhotoUrl: '/images/avatars/femme.jpg' }))}
+                >
+                  Avatar Femme
+                </button>
+                <button
+                  type="button"
+                  className={`tab-pill ${form.userPhotoUrl === '/images/avatars/homme.jpg' ? 'active' : ''}`}
+                  onClick={() => setForm((prev) => ({ ...prev, userPhotoUrl: '/images/avatars/homme.jpg' }))}
+                >
+                  Avatar Homme
+                </button>
+              </div>
             </div>
           </div>
         </section>

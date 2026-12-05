@@ -1,4 +1,4 @@
-import { AISkill, Garment, Occasion, Outfit, WeatherData } from '../types/dressing';
+import { AISkill, CalendarEvent, Garment, HolidayItem, Occasion, Outfit, WeatherData } from '../types/dressing';
 import { isRainyWeatherCode } from '../services/weatherApi';
 
 export const DEFAULT_AI_SKILLS: AISkill[] = [
@@ -217,4 +217,111 @@ export function outfitToGarments(outfit: Outfit, wardrobe: Garment[]): Garment[]
   return outfit.garmentIds
     .map((id) => wardrobe.find((g) => g.id === id))
     .filter((g): g is Garment => Boolean(g));
+}
+
+export type DayContextMode = 'auto' | 'lundi' | 'weekend' | 'ferie' | 'vacances';
+
+/**
+ * Génère LA suggestion du jour unique selon le calendrier (semaine/travail, week-end,
+ * jour férié, vacances) et la météo du lieu.
+ */
+export function generateDailyOutfitSuggestion(params: {
+  wardrobe: Garment[];
+  weather: WeatherData;
+  events: CalendarEvent[];
+  holidays: HolidayItem[];
+  genderPreference?: 'Femme' | 'Homme';
+  mode?: DayContextMode;
+}): {
+  contextLabel: string;
+  title: string;
+  occasion: Occasion;
+  garments: Garment[];
+  reason: string;
+} {
+  const { wardrobe, weather, events, holidays, genderPreference = 'Femme', mode = 'auto' } = params;
+  const now = new Date();
+  const todayIso = now.toISOString().slice(0, 10);
+  const dayOfWeek = now.getDay(); // 0 = Dim, 6 = Sam
+
+  const todayHoliday = holidays.find((h) => h.date === todayIso);
+  const todayEvent = events.find((e) => e.date === todayIso);
+
+  let occasion: Occasion = 'Travail';
+  let contextLabel = `${now.toLocaleDateString('fr-FR', { weekday: 'long' })} • Journée de travail`;
+  let title = 'Tenue de Travail du Jour';
+
+  if (mode === 'ferie' || (mode === 'auto' && todayHoliday)) {
+    occasion = 'Soirée';
+    contextLabel = `Jour férié • ${todayHoliday?.localName ?? 'Fête & Détente'}`;
+    title = 'Tenue Jour Férié & Sortie';
+  } else if (mode === 'vacances' || (mode === 'auto' && todayEvent?.occasion === 'Voyage')) {
+    occasion = 'Voyage';
+    contextLabel = `Vacances & Voyage • ${todayEvent?.title ?? 'Escapade'}`;
+    title = 'Tenue Vacances & Confort';
+  } else if (mode === 'weekend' || (mode === 'auto' && (dayOfWeek === 0 || dayOfWeek === 6))) {
+    occasion = 'Week-end';
+    contextLabel = `Week-end • ${now.toLocaleDateString('fr-FR', { weekday: 'long' })}`;
+    title = 'Tenue Week-end Décontractée';
+  } else if (mode === 'lundi') {
+    occasion = 'Travail';
+    contextLabel = 'Lundi • Journée de travail';
+    title = 'Tenue de Travail (Lundi)';
+  } else if (todayEvent) {
+    occasion = todayEvent.occasion;
+    contextLabel = `Événement • ${todayEvent.title}`;
+    title = `Tenue pour ${todayEvent.title}`;
+  }
+
+  const raining = isRainyWeatherCode(weather.weatherCode, weather.precipitation);
+  const cold = weather.temperature < 12;
+
+  const usable = wardrobe.filter((g) => {
+    if (raining && g.material === 'Daim') return false;
+    const gGender = g.gender ?? 'Femme';
+    return gGender === genderPreference || gGender === 'Mixte';
+  });
+
+  const pickByCat = (cat: Garment['category'], preferWaterproof = false) => {
+    const candidates = usable.filter((g) => g.category === cat);
+    const byOcc = candidates.filter((g) => g.occasions.includes(occasion));
+    const pool = byOcc.length > 0 ? byOcc : candidates;
+    if (preferWaterproof) {
+      const wp = pool.find((g) => g.waterproof);
+      if (wp) return wp;
+    }
+    if (cold) {
+      const warm = pool.find((g) => g.warmthLevel === 3);
+      if (warm) return warm;
+    }
+    return pool[0];
+  };
+
+  const dress =
+    (occasion === 'Soirée' || occasion === 'Voyage') && genderPreference === 'Femme'
+      ? usable.find((g) => g.category === 'Robes & Ensembles' && g.occasions.includes(occasion))
+      : undefined;
+
+  const garments = [
+    cold || raining ? pickByCat('Manteaux', raining) : undefined,
+    dress ?? pickByCat('Hauts'),
+    dress ? undefined : pickByCat('Bas'),
+    pickByCat('Chaussures', raining)
+  ].filter((x): x is Garment => Boolean(x));
+
+  const uniqueGarments = Array.from(new Map(garments.map((g) => [g.id, g])).values());
+
+  const reasonParts = [
+    `Adapté à ${weather.city} (${weather.temperature}°C, ${weather.description.toLowerCase()})`,
+    raining ? 'daim exclu (pluie)' : null,
+    cold ? 'manteau chaud inclus (< 12 °C)' : null
+  ].filter(Boolean);
+
+  return {
+    contextLabel,
+    title,
+    occasion,
+    garments: uniqueGarments,
+    reason: reasonParts.join(' • ')
+  };
 }

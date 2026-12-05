@@ -10,6 +10,24 @@ const PARTNER_BOUTIQUES = [
   { name: 'Mango', url: 'https://shop.mango.com/fr' }
 ];
 
+export function buildBrandSearchLinks(title: string) {
+  const query = encodeURIComponent(
+    title
+      .replace(/3\u2011en\u20111/g, '')
+      .replace(/d’/g, '')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 3)
+      .join(' ')
+  );
+  return [
+    { name: 'Zara', url: `https://www.zara.com/fr/fr/search?searchTerm=${query}` },
+    { name: 'H&M', url: `https://www2.hm.com/fr_fr/search-results.html?q=${query}` },
+    { name: 'Bershka', url: `https://www.bershka.com/fr/q/${query}` },
+    { name: 'Mango', url: `https://shop.mango.com/fr/search?kw=${query}` }
+  ];
+}
+
 interface StatsShoppingPageProps {
   wardrobe: Garment[];
   recommendations: Array<StoreProduct & { gapReason: string }>;
@@ -140,7 +158,7 @@ export const StatsShoppingPage: React.FC<StatsShoppingPageProps> = ({ wardrobe, 
                   </div>
                 )}
                 <span className="badge" style={{ marginBottom: 8 }}>{p.category}</span>
-                <h3 className="h3" style={{ fontSize: 14.5, marginBottom: 6 }}>{p.title}</h3>
+                <h3 className="h3" style={{ fontSize: 14, lineHeight: 1.35, marginBottom: 6 }}>{p.title}</h3>
                 <p className="caption" style={{ marginBottom: 10 }}>{p.gapReason}</p>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
@@ -149,33 +167,18 @@ export const StatsShoppingPage: React.FC<StatsShoppingPageProps> = ({ wardrobe, 
                   <span className="badge badge-sage">Zéro doublon</span>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <a
-                    href={`https://www.zara.com/fr/fr/search?searchTerm=${encodeURIComponent(p.title.split(' ').slice(0, 3).join(' '))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tab-pill"
-                    style={{ fontSize: 11.5, padding: '3px 10px', textDecoration: 'none' }}
-                  >
-                    Zara ↗
-                  </a>
-                  <a
-                    href={`https://www2.hm.com/fr_fr/search-results.html?q=${encodeURIComponent(p.title.split(' ').slice(0, 3).join(' '))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tab-pill"
-                    style={{ fontSize: 11.5, padding: '3px 10px', textDecoration: 'none' }}
-                  >
-                    H&amp;M ↗
-                  </a>
-                  <a
-                    href={`https://www.bershka.com/fr/q/${encodeURIComponent(p.title.split(' ').slice(0, 3).join(' '))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tab-pill"
-                    style={{ fontSize: 11.5, padding: '3px 10px', textDecoration: 'none' }}
-                  >
-                    Bershka ↗
-                  </a>
+                  {buildBrandSearchLinks(p.title).map((brand) => (
+                    <a
+                      key={brand.name}
+                      href={brand.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tab-pill"
+                      style={{ fontSize: 11.5, padding: '4px 10px', textDecoration: 'none', fontWeight: 600 }}
+                    >
+                      {brand.name} ↗
+                    </a>
+                  ))}
                 </div>
               </div>
             </article>

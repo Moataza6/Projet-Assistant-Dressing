@@ -15,6 +15,27 @@ export function isRainyWeatherCode(code: number, precipitation: number): boolean
   return precipitation > 0.2 || (code >= 51 && code <= 99);
 }
 
+export async function searchCitySuggestions(
+  query: string
+): Promise<Array<{ name: string; country?: string; latitude: number; longitude: number }>> {
+  if (query.trim().length < 2) return [];
+  try {
+    const res = await axios.get('https://geocoding-api.open-meteo.com/v1/search', {
+      params: { name: query.trim(), count: 5, language: 'fr', format: 'json' },
+      timeout: 6000
+    });
+    const results = Array.isArray(res.data?.results) ? res.data.results : [];
+    return results.map((r: { name: string; country?: string; country_code?: string; latitude: number; longitude: number }) => ({
+      name: `${r.name}${r.country_code ? ` (${r.country_code})` : ''}`,
+      country: r.country,
+      latitude: r.latitude,
+      longitude: r.longitude
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function searchCityCoordinates(
   cityName: string
 ): Promise<{ name: string; latitude: number; longitude: number } | null> {

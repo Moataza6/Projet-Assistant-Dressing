@@ -25,6 +25,7 @@ export interface Garment {
   id: string;
   name: string;
   category: GarmentCategory;
+  gender?: 'Femme' | 'Homme' | 'Mixte';
   colorHex: string;
   colorName: string;
   material: MaterialType;

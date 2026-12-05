@@ -168,7 +168,7 @@ export const CalendarTravelPage: React.FC<CalendarTravelPageProps> = ({
             <h2 className="h2">Planificateur de valise intelligent</h2>
           </div>
           <p className="caption">
-            Calcule automatiquement les pièces à emporter selon le nombre de jours et la météo locale (Open-Meteo).
+            Calcule automatiquement les pièces à emporter selon le nombre de jours et la météo locale.
           </p>
 
           <form onSubmit={handlePlanTrip} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

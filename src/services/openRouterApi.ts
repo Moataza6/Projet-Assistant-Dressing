@@ -6,11 +6,11 @@ export const OPENROUTER_MODEL = 'google/gemini-nano-banana-2.1';
 export interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
   content:
-    | string
-    | Array<
-        | { type: 'text'; text: string }
-        | { type: 'image_url'; image_url: { url: string } }
-      >;
+  | string
+  | Array<
+    | { type: 'text'; text: string }
+    | { type: 'image_url'; image_url: { url: string } }
+  >;
 }
 
 export function buildSystemPromptFromSkills(
@@ -62,8 +62,9 @@ export async function callOpenRouterAgent(params: {
   requestImageOutput?: boolean;
 }): Promise<{ text: string; generatedImageUrl?: string; usedRemoteApi: boolean }> {
   const { apiKey, systemPrompt, userText, imageUrls = [], requestImageOutput = false } = params;
+  const resolvedKey = (apiKey || import.meta.env.VITE_OPENROUTER_API_KEY || '').trim();
 
-  if (!apiKey.trim()) {
+  if (!resolvedKey) {
     return {
       text: generateLocalFallbackResponse(userText, systemPrompt),
       usedRemoteApi: false
@@ -73,54 +74,70 @@ export async function callOpenRouterAgent(params: {
   const userContent: OpenRouterMessage['content'] =
     imageUrls.length > 0
       ? [
-          { type: 'text', text: userText },
-          ...imageUrls.map((url) => ({
-            type: 'image_url' as const,
-            image_url: { url }
-          }))
-        ]
+        { type: 'text', text: userText },
+        ...imageUrls.map((url) => ({
+          type: 'image_url' as const,
+          image_url: { url }
+        }))
+      ]
       : userText;
 
   try {
-    const payload: Record<string, unknown> = {
-      model: OPENROUTER_MODEL,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userContent }
-      ],
-      temperature: 0.65,
-      max_tokens: 900
+    const runRequest = async (extraInstruction?: string) => {
+      const finalContent: OpenRouterMessage['content'] =
+        extraInstruction && Array.isArray(userContent)
+          ? [{ type: 'text', text: `${userText}\n${extraInstruction}` }, ...userContent.slice(1)]
+          : extraInstruction
+          ? `${userText}\n${extraInstruction}`
+          : userContent;
+
+      const payload: Record<string, unknown> = {
+        model: OPENROUTER_MODEL,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: finalContent }
+        ],
+        temperature: 0.65,
+        max_tokens: 2048
+      };
+
+      if (requestImageOutput) {
+        payload.modalities = ['image', 'text'];
+      }
+
+      const res = await axios.post(
+        'https://openrouter.ai/api/v1/chat/completions',
+        payload,
+        {
+          headers: {
+            Authorization: `Bearer ${resolvedKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': window.location.origin,
+            'X-Title': 'Dressing Numerique'
+          },
+          timeout: 60000
+        }
+      );
+
+      const message = res.data?.choices?.[0]?.message;
+      const content: string = typeof message?.content === 'string' ? message.content : '';
+      const generatedImageUrl: string | undefined =
+        message?.images?.[0]?.image_url?.url ??
+        message?.images?.[0]?.url ??
+        undefined;
+
+      return { content, generatedImageUrl };
     };
 
-    if (requestImageOutput) {
-      payload.modalities = ['image', 'text'];
+    let result = await runRequest();
+    if (requestImageOutput && !result.generatedImageUrl) {
+      result = await runRequest('IMPORTANT: Génère obligatoirement une image de sortie montrant la personne habillée avec ces vêtements.');
     }
 
-    const res = await axios.post(
-      'https://openrouter.ai/api/v1/chat/completions',
-      payload,
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey.trim()}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'Dressing Numerique'
-        },
-        timeout: 35000
-      }
-    );
-
-    const message = res.data?.choices?.[0]?.message;
-    const content: string = typeof message?.content === 'string' ? message.content : '';
-    const generatedImageUrl: string | undefined =
-      message?.images?.[0]?.image_url?.url ??
-      message?.images?.[0]?.url ??
-      undefined;
-
-    if (!content && !generatedImageUrl) throw new Error('Réponse vide OpenRouter');
+    if (!result.content && !result.generatedImageUrl) throw new Error('Réponse vide OpenRouter');
     return {
-      text: content || 'Voici votre simulation d’essayage virtuel générée par l’IA.',
-      generatedImageUrl,
+      text: result.content || 'Voici votre simulation d’essayage virtuel générée par l’IA.',
+      generatedImageUrl: result.generatedImageUrl,
       usedRemoteApi: true
     };
   } catch (err) {

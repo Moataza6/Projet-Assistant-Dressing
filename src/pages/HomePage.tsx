@@ -1,35 +1,75 @@
-import React from 'react';
-import { Sparkles, CloudRain, Sun, ShoppingBag, Heart, ArrowRight } from 'lucide-react';
-import { AppPage, Garment, Outfit, StoreProduct, UserProfile, WeatherData } from '../types/dressing';
-import { generateWeatherOutfitSuggestions, getUnusedGarmentsForResale } from '../ai/skills';
-import { isRainyWeatherCode } from '../services/weatherApi';
+import React, { useEffect, useState } from 'react';
+import { Sparkles, ShoppingBag, Heart, ArrowRight, Calendar, MapPin } from 'lucide-react';
+import { AppPage, CalendarEvent, Garment, HolidayItem, Outfit, StoreProduct, UserProfile, WeatherData } from '../types/dressing';
+import { DayContextMode, generateDailyOutfitSuggestion, getUnusedGarmentsForResale } from '../ai/skills';
+import { fetchCityPhoto } from '../services/wikimediaApi';
+import { buildBrandSearchLinks } from './StatsShoppingPage';
 
 interface HomePageProps {
   profile: UserProfile;
   weather: WeatherData;
   wardrobe: Garment[];
   outfits: Outfit[];
+  events: CalendarEvent[];
+  holidays: HolidayItem[];
   recommendations: Array<StoreProduct & { gapReason: string }>;
   onNavigate: (page: AppPage) => void;
   onSaveSuggestedOutfit: (title: string, garmentIds: string[], occasion: Outfit['occasion'], reason: string) => void;
   onOpenAI: () => void;
 }
 
+const DAY_MODES: Array<{ id: DayContextMode; label: string }> = [
+  { id: 'auto', label: 'Aujourd’hui' },
+  { id: 'lundi', label: 'Lundi (Travail)' },
+  { id: 'weekend', label: 'Week-end' },
+  { id: 'ferie', label: 'Jour férié' },
+  { id: 'vacances', label: 'Vacances' }
+];
+
 export const HomePage: React.FC<HomePageProps> = ({
   profile,
   weather,
   wardrobe,
   outfits,
+  events,
+  holidays,
   recommendations,
   onNavigate,
   onSaveSuggestedOutfit,
   onOpenAI
 }) => {
-  const suggestions = generateWeatherOutfitSuggestions(wardrobe, weather);
-  const raining = isRainyWeatherCode(weather.weatherCode, weather.precipitation);
-  const cold = weather.temperature < 12;
+  const [dayMode, setDayMode] = useState<DayContextMode>('auto');
+  const [cityPhotoUrl, setCityPhotoUrl] = useState<string | null>(null);
+
+  const genderPreference = profile.userPhotoUrl?.includes('homme') ? 'Homme' : 'Femme';
+  const dailySuggestion = generateDailyOutfitSuggestion({
+    wardrobe,
+    weather,
+    events,
+    holidays,
+    genderPreference,
+    mode: dayMode
+  });
+
   const unused = getUnusedGarmentsForResale(wardrobe);
   const firstReco = recommendations[0];
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const nextEvent =
+    events
+      .filter((e) => e.date >= todayIso)
+      .sort((a, b) => a.date.localeCompare(b.date))[0] ?? events[0];
+  const nextHoliday = holidays.find((h) => h.date >= todayIso) ?? holidays[0];
+
+  useEffect(() => {
+    let active = true;
+    fetchCityPhoto(weather.city).then((url) => {
+      if (active) setCityPhotoUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [weather.city]);
 
   return (
     <div>
@@ -39,7 +79,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
-          marginBottom: 'var(--space-xl)',
+          marginBottom: 'var(--space-lg)',
           flexWrap: 'wrap',
           gap: 16
         }}
@@ -60,8 +100,142 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </header>
 
-      {/* Résumé rapide du dressing */}
-      <section className="three-col-grid" style={{ marginBottom: 'var(--space-lg)' }}>
+      {/* 1. Bandeau Lieu & Calendrier avec photo de la ville en fond */}
+      <section style={{ marginBottom: 'var(--space-xl)' }}>
+        <div
+          className="ai-bubble"
+          style={{
+            marginBottom: 'var(--space-lg)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            position: 'relative',
+            overflow: 'hidden',
+            borderRadius: 'var(--ds-radius-lg)',
+            backgroundImage: cityPhotoUrl
+              ? `linear-gradient(135deg, rgba(250, 247, 242, 0.90) 0%, rgba(239, 227, 206, 0.84) 100%), url(${cityPhotoUrl})`
+              : undefined,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', fontSize: 13.5 }}>
+              <span>
+                <MapPin size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <strong>Lieu :</strong> {weather.city} ({weather.temperature}°C, {weather.description.toLowerCase()})
+              </span>
+              {nextEvent && (
+                <span>
+                  <Calendar size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                  <strong>Prochain événement :</strong> {nextEvent.title} ({new Date(nextEvent.date).toLocaleDateString('fr-FR')} • {nextEvent.occasion})
+                </span>
+              )}
+              {nextHoliday && (
+                <span className="badge" style={{ background: 'rgba(255,255,255,0.85)' }}>
+                  Prochain jour férié : {nextHoliday.localName} ({new Date(nextHoliday.date).toLocaleDateString('fr-FR')})
+                </span>
+              )}
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('calendrier')}>
+              Voir le calendrier <ArrowRight size={14} />
+            </button>
+          </div>
+          <p style={{ color: 'var(--text-primary)', fontSize: 13.5 }}>
+            Tenue adaptée automatiquement à votre journée à <strong>{weather.city}</strong> (daim exclu si pluie, couche chaude sous 12 °C).
+          </p>
+        </div>
+
+        {/* CARD UNIQUE : SUGGESTION DU JOUR SELON LE CALENDRIER */}
+        <article className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <span className="badge badge-warm">{dailySuggestion.contextLabel}</span>
+                <span className="badge badge-sage">{weather.city} • {weather.temperature}°C</span>
+              </div>
+              <h2 className="h2">{dailySuggestion.title}</h2>
+              <p className="caption" style={{ marginTop: 4 }}>{dailySuggestion.reason}</p>
+            </div>
+
+            <div className="ds-segmented" aria-label="Contexte du jour">
+              {DAY_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`ds-segmented-btn ${dayMode === m.id ? 'active' : ''}`}
+                  onClick={() => setDayMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${Math.max(dailySuggestion.garments.length, 1)}, minmax(140px, 1fr))`,
+              gap: 14
+            }}
+          >
+            {dailySuggestion.garments.map((g) => (
+              <div
+                key={g.id}
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid var(--ds-border-subtle)',
+                  borderRadius: 12,
+                  padding: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+              >
+                <div style={{ aspectRatio: '3 / 4', borderRadius: 8, overflow: 'hidden', background: '#FAF7F2' }}>
+                  <img src={g.imageUrl} alt={g.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      background: g.colorHex,
+                      border: '1px solid #ccc',
+                      flexShrink: 0
+                    }}
+                  />
+                  <span style={{ fontWeight: 600, fontSize: 13 }}>{g.name}</span>
+                </div>
+                <span className="caption">{g.category} • {g.material}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() =>
+                onSaveSuggestedOutfit(
+                  dailySuggestion.title,
+                  dailySuggestion.garments.map((g) => g.id),
+                  dailySuggestion.occasion,
+                  dailySuggestion.reason
+                )
+              }
+            >
+              <Heart size={14} /> Enregistrer la tenue du jour
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('createur')}>
+              Essayer sur l’avatar entier →
+            </button>
+          </div>
+        </article>
+      </section>
+
+      {/* 2. Résumé rapide du dressing */}
+      <section className="three-col-grid" style={{ marginBottom: 'var(--space-xl)' }}>
         <div className="card" style={{ padding: 18 }}>
           <p className="caption">Mon dressing</p>
           <div className="h1" style={{ fontSize: 28 }}>{wardrobe.length} pièces</div>
@@ -83,80 +257,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Widget Météo Open-Meteo */}
-      <section className="weather-widget" style={{ marginBottom: 'var(--space-xl)' }}>
-        <div>
-          <span className="badge" style={{ marginBottom: 8 }}>
-            {raining ? <CloudRain size={13} /> : <Sun size={13} />} Météo en direct • Open-Meteo
-          </span>
-          <h3 className="h3">{weather.description}</h3>
-          {(raining || cold) && (
-            <p className="weather-alert" style={{ marginTop: 6 }}>
-              ⚠️ {raining ? 'Pluie prévue : le daim a été exclu automatiquement. ' : ''}
-              {cold ? 'Température < 12 °C : manteau chaud recommandé.' : ''}
-            </p>
-          )}
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="weather-temp">{weather.temperature}°C</div>
-          <p className="caption">
-            Ressenti {weather.apparentTemperature}°C • Humidité {weather.humidity}%
-          </p>
-        </div>
-      </section>
-
-      {/* Bulle Agent IA */}
-      <section style={{ marginBottom: 'var(--space-xl)' }}>
-        <h2 className="h2" style={{ marginBottom: 'var(--space-md)' }}>
-          Suggestions de votre Styliste IA
-        </h2>
-        <div className="ai-bubble" style={{ marginBottom: 'var(--space-lg)' }}>
-          <p style={{ marginBottom: 6 }}>
-            <strong>✨ {suggestions.length} idées de tenues adaptées à {weather.city} ({weather.temperature}°C) :</strong>
-          </p>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
-            Les tenues ci-dessous respectent vos directives IA : harmonie beige/taupe, exclusion du daim en cas d’averse et couche thermique sous 12 °C.
-          </p>
-        </div>
-
-        <div className="three-col-grid">
-          {suggestions.map((s, idx) => (
-            <article key={idx} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <span className="badge" style={{ marginBottom: 8 }}>{s.occasion}</span>
-                <h3 className="h3" style={{ marginBottom: 6 }}>{s.title}</h3>
-                <p className="caption" style={{ marginBottom: 12 }}>{s.reason}</p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {s.garments.map((g) => (
-                    <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#fff', padding: '4px 8px', borderRadius: 999, border: '1px solid var(--border-subtle)', fontSize: 12 }}>
-                      <span style={{ width: 10, height: 10, borderRadius: '50%', background: g.colorHex, border: '1px solid #ccc' }} />
-                      {g.name}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() =>
-                  onSaveSuggestedOutfit(
-                    s.title,
-                    s.garments.map((g) => g.id),
-                    s.occasion,
-                    s.reason
-                  )
-                }
-              >
-                <Heart size={14} /> Enregistrer cette tenue
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Aperçu pièces + Recommandation Fake Store sans doublon */}
+      {/* 3. Aperçu pièces + Recommandation sans doublon */}
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-md)' }}>
-          <h2 className="h2">Pièces phares & Shopping sans doublon</h2>
+          <h2 className="h2">Pièces phares &amp; Shopping sans doublon</h2>
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => onNavigate('dressing')}
@@ -187,13 +291,29 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span className="badge" style={{ background: 'var(--accent-secondary)', color: '#fff', marginBottom: 10 }}>
                   <ShoppingBag size={12} /> Idée Shopping • Sans doublon
                 </span>
-                <h3 className="h3" style={{ marginBottom: 8 }}>{firstReco.title}</h3>
+                <h3 className="h3" style={{ fontSize: 14.5, lineHeight: 1.35, marginBottom: 8 }}>{firstReco.title}</h3>
                 <p className="caption" style={{ marginBottom: 12 }}>{firstReco.gapReason}</p>
                 <p style={{ fontWeight: 600, fontSize: 15, marginBottom: 12 }}>{firstReco.price.toFixed(2)} €</p>
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('statistiques')}>
-                Voir le catalogue anti-doublon
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {buildBrandSearchLinks(firstReco.title).map((brand) => (
+                    <a
+                      key={brand.name}
+                      href={brand.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tab-pill"
+                      style={{ fontSize: 11.5, padding: '3px 9px', textDecoration: 'none', fontWeight: 600 }}
+                    >
+                      {brand.name} ↗
+                    </a>
+                  ))}
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('statistiques')}>
+                  Voir le catalogue anti-doublon
+                </button>
+              </div>
             </article>
           )}
         </div>

@@ -38,6 +38,7 @@ const SEASONS: Season[] = ['Toutes saisons', 'Printemps', 'Été', 'Automne', 'H
 export const GarmentModal: React.FC<GarmentModalProps> = ({ initial, onClose, onSave }) => {
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState<GarmentCategory>(initial?.category ?? 'Hauts');
+  const [gender, setGender] = useState<'Femme' | 'Homme' | 'Mixte'>(initial?.gender ?? 'Femme');
   const [colorHex, setColorHex] = useState(initial?.colorHex ?? '#C8B39A');
   const [colorName, setColorName] = useState(initial?.colorName ?? 'Sandy Beige');
   const [material, setMaterial] = useState<MaterialType>(initial?.material ?? 'Coton');
@@ -93,6 +94,7 @@ export const GarmentModal: React.FC<GarmentModalProps> = ({ initial, onClose, on
       id: initial?.id ?? `g-${Date.now()}`,
       name: name.trim(),
       category,
+      gender,
       colorHex,
       colorName: colorName.trim() || colorHex,
       material,
@@ -165,7 +167,20 @@ export const GarmentModal: React.FC<GarmentModalProps> = ({ initial, onClose, on
             </div>
           </div>
 
-          <div className="two-col-grid">
+          <div className="three-col-grid">
+            <div className="form-group">
+              <label className="form-label">Dressing</label>
+              <select
+                className="select-field"
+                value={gender}
+                onChange={(e) => setGender(e.target.value as 'Femme' | 'Homme' | 'Mixte')}
+              >
+                <option value="Femme">Dressing Femme</option>
+                <option value="Homme">Dressing Homme</option>
+                <option value="Mixte">Mixte</option>
+              </select>
+            </div>
+
             <div className="form-group">
               <label className="form-label">Nom de la pièce *</label>
               <input
