@@ -82,4 +82,4 @@ VITE_OPENROUTER_API_KEY=votre_cle_openrouter
 - **Sécurité** : clé lue depuis `import.meta.env.VITE_OPENROUTER_API_KEY` (`.env` dans `.gitignore`, jamais commitée).
 - **Gestion des erreurs** : bloc `try / catch` avec moteur local basé sur les Skills dans `src/services/openRouterApi.ts`.
 
-test
+test2
