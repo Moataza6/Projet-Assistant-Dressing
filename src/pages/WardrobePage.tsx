@@ -1,9 +1,23 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Heart, LayoutGrid, Pencil, Plus, Search, SlidersHorizontal, Tag, Trash2 } from 'lucide-react';
+import { MouseEvent, useRef, useState, WheelEvent } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  LayoutGrid,
+  Pencil,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Tag,
+  Trash2
+} from 'lucide-react';
 import { Garment, GarmentCategory } from '../types/dressing';
 import { GarmentModal } from '../components/GarmentModal';
 import { getUnusedGarmentsForResale } from '../ai/skills';
 
+/**
+ * Props (paramètres) reçus par la page Mon Dressing.
+ */
 interface WardrobePageProps {
   wardrobe: Garment[];
   onAdd: (g: Garment) => void;
@@ -13,7 +27,9 @@ interface WardrobePageProps {
   onIncrementWear: (id: string) => void;
 }
 
-const FILTERS: Array<'Tout' | GarmentCategory | 'À vendre'> = [
+type FilterOption = 'Tout' | GarmentCategory | 'À vendre';
+
+const FILTERS: FilterOption[] = [
   'Tout',
   'Hauts',
   'Bas',
@@ -24,20 +40,25 @@ const FILTERS: Array<'Tout' | GarmentCategory | 'À vendre'> = [
   'À vendre'
 ];
 
-export const WardrobePage: React.FC<WardrobePageProps> = ({
-  wardrobe,
-  onAdd,
-  onUpdate,
-  onDelete,
-  onToggleFavorite,
-  onIncrementWear
-}) => {
+const GENDER_TABS: Array<'Femme' | 'Homme' | 'Tout'> = ['Femme', 'Homme', 'Tout'];
+
+/**
+ * Composant `WardrobePage` (déclaré avec une fonction classique `function`).
+ * Affiche le dressing complet avec filtres par genre, catégorie, recherche,
+ * mode carrousel ou grille, et fenêtre d'ajout/modification.
+ */
+export function WardrobePage(props: WardrobePageProps) {
+  const { wardrobe, onAdd, onUpdate, onDelete, onToggleFavorite, onIncrementWear } = props;
+
+  // --- 1. ÉTATS LOCAUX (useState) ---
   const [genderTab, setGenderTab] = useState<'Femme' | 'Homme' | 'Tout'>('Femme');
   const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
-  const [activeFilter, setActiveFilter] = useState<'Tout' | GarmentCategory | 'À vendre'>('Tout');
+  const [activeFilter, setActiveFilter] = useState<FilterOption>('Tout');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Garment | null>(null);
+
+  // Référence vers le conteneur du carrousel pour le faire défiler avec les flèches ou la souris
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const dragState = useRef<{ isDown: boolean; startX: number; scrollLeft: number }>({
     isDown: false,
@@ -45,128 +66,215 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
     scrollLeft: 0
   });
 
-  const unusedIds = useMemo(() => new Set(getUnusedGarmentsForResale(wardrobe).map((g) => g.id)), [wardrobe]);
+  // --- 2. FILTRAGE DES VÊTEMENTS ---
 
-  const filtered = useMemo(() => {
-    return wardrobe.filter((g) => {
-      const gGender = g.gender ?? 'Femme';
-      if (genderTab === 'Femme' && gGender !== 'Femme' && gGender !== 'Mixte') return false;
-      if (genderTab === 'Homme' && gGender !== 'Homme' && gGender !== 'Mixte') return false;
-      if (activeFilter === 'À vendre' && !unusedIds.has(g.id)) return false;
-      if (activeFilter !== 'Tout' && activeFilter !== 'À vendre' && g.category !== activeFilter) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        return (
-          g.name.toLowerCase().includes(q) ||
-          g.material.toLowerCase().includes(q) ||
-          g.colorName.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [wardrobe, genderTab, activeFilter, search, unusedIds]);
+  // Liste des identifiants des vêtements peu portés (proposés à la revente)
+  const unusedGarments = getUnusedGarmentsForResale(wardrobe);
+  const unusedIds: string[] = [];
+  for (const garment of unusedGarments) {
+    unusedIds.push(garment.id);
+  }
 
-  const scrollCarousel = (direction: 'left' | 'right') => {
-    if (!carouselRef.current) return;
+  // Filtrage étape par étape selon le genre, la catégorie/revente et le texte recherché
+  const filteredGarments = wardrobe.filter(function (garment) {
+    const garmentGender = garment.gender || 'Femme';
+
+    if (genderTab === 'Femme' && garmentGender !== 'Femme' && garmentGender !== 'Mixte') {
+      return false;
+    }
+    if (genderTab === 'Homme' && garmentGender !== 'Homme' && garmentGender !== 'Mixte') {
+      return false;
+    }
+    if (activeFilter === 'À vendre' && !unusedIds.includes(garment.id)) {
+      return false;
+    }
+    if (activeFilter !== 'Tout' && activeFilter !== 'À vendre' && garment.category !== activeFilter) {
+      return false;
+    }
+
+    if (search.trim()) {
+      const query = search.toLowerCase();
+      const matchName = garment.name.toLowerCase().includes(query);
+      const matchMaterial = garment.material.toLowerCase().includes(query);
+      const matchColor = garment.colorName.toLowerCase().includes(query);
+      return matchName || matchMaterial || matchColor;
+    }
+
+    return true;
+  });
+
+  // Titre dynamique selon l'onglet Femme / Homme / Tout
+  let pageTitle = `Mon Dressing (${filteredGarments.length} pièces)`;
+  if (genderTab === 'Femme') {
+    pageTitle = `Dressing Femme (${filteredGarments.length})`;
+  } else if (genderTab === 'Homme') {
+    pageTitle = `Dressing Homme (${filteredGarments.length})`;
+  }
+
+  // --- 3. GESTION DU CARROUSEL ET DE LA MODALE ---
+
+  function scrollCarousel(direction: 'left' | 'right') {
+    if (!carouselRef.current) {
+      return;
+    }
     const offset = direction === 'left' ? -540 : 540;
     carouselRef.current.scrollBy({ left: offset, behavior: 'smooth' });
-  };
+  }
 
-  const handleWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (viewMode !== 'carousel' || !carouselRef.current) return;
-    const el = carouselRef.current;
-    if (el.scrollWidth <= el.clientWidth) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
+  function handleWheelScroll(event: WheelEvent<HTMLDivElement>) {
+    if (viewMode !== 'carousel' || !carouselRef.current) {
+      return;
     }
-  };
+    const element = carouselRef.current;
+    if (element.scrollWidth <= element.clientWidth) {
+      return;
+    }
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      event.preventDefault();
+      element.scrollLeft = element.scrollLeft + event.deltaY;
+    }
+  }
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (viewMode !== 'carousel' || !carouselRef.current) return;
+  function handleMouseDown(event: MouseEvent<HTMLDivElement>) {
+    if (viewMode !== 'carousel' || !carouselRef.current) {
+      return;
+    }
     dragState.current = {
       isDown: true,
-      startX: e.pageX - carouselRef.current.offsetLeft,
+      startX: event.pageX - carouselRef.current.offsetLeft,
       scrollLeft: carouselRef.current.scrollLeft
     };
-  };
+  }
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!dragState.current.isDown || !carouselRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - carouselRef.current.offsetLeft;
+  function handleMouseMove(event: MouseEvent<HTMLDivElement>) {
+    if (!dragState.current.isDown || !carouselRef.current) {
+      return;
+    }
+    event.preventDefault();
+    const x = event.pageX - carouselRef.current.offsetLeft;
     const walk = (x - dragState.current.startX) * 1.3;
     carouselRef.current.scrollLeft = dragState.current.scrollLeft - walk;
-  };
+  }
 
-  const stopDragging = () => {
+  function stopDragging() {
     dragState.current.isDown = false;
-  };
+  }
 
+  function handleOpenNewGarmentModal() {
+    setEditing(null);
+    setModalOpen(true);
+  }
+
+  function handleCloseModal() {
+    setModalOpen(false);
+  }
+
+  function handleSaveGarment(savedGarment: Garment) {
+    if (editing) {
+      onUpdate(savedGarment);
+    } else {
+      onAdd(savedGarment);
+    }
+    setModalOpen(false);
+  }
+
+  // --- 4. RENDU VISUEL (JSX) ---
   return (
     <div>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      {/* En-tête : titre, choix Femme/Homme/Tout et bouton Ajouter */}
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 20,
+          flexWrap: 'wrap',
+          gap: 12
+        }}
+      >
         <div>
           <p className="caption">GESTION DU GARDE-ROBE</p>
-          <h1 className="h1">
-            {genderTab === 'Femme'
-              ? `Dressing Femme (${filtered.length})`
-              : genderTab === 'Homme'
-              ? `Dressing Homme (${filtered.length})`
-              : `Mon Dressing (${filtered.length} pièces)`}
-          </h1>
+          <h1 className="h1">{pageTitle}</h1>
         </div>
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="ds-segmented" role="tablist" aria-label="Choix du dressing">
-            {(['Femme', 'Homme', 'Tout'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`ds-segmented-btn ${genderTab === tab ? 'active' : ''}`}
-                onClick={() => setGenderTab(tab)}
-              >
-                {tab === 'Tout' ? 'Tout voir' : `Dressing ${tab}`}
-              </button>
-            ))}
+            {GENDER_TABS.map(function (tab) {
+              const isSelected = genderTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`ds-segmented-btn ${isSelected ? 'active' : ''}`}
+                  onClick={function () {
+                    setGenderTab(tab);
+                  }}
+                >
+                  {tab === 'Tout' ? 'Tout voir' : `Dressing ${tab}`}
+                </button>
+              );
+            })}
           </div>
 
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              setEditing(null);
-              setModalOpen(true);
-            }}
-          >
+          <button className="btn btn-primary" onClick={handleOpenNewGarmentModal}>
             <Plus size={16} /> Ajouter un vêtement
           </button>
         </div>
       </header>
 
-      {/* Alerte Revente */}
-      {unusedIds.size > 0 && (
-        <div className="ai-bubble" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      {/* Bandeau d'alerte Revente si des vêtements sont peu portés */}
+      {unusedIds.length > 0 && (
+        <div
+          className="ai-bubble"
+          style={{
+            marginBottom: 20,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12
+          }}
+        >
           <div>
-            <strong>🏷️ Suggestion Revente :</strong> {unusedIds.size} pièce(s) n’ont presque pas été portées (≤ 3 fois). Mettez-les en vente pour alléger votre dressing.
+            <strong>🏷️ Suggestion Revente :</strong> {unusedIds.length} pièce(s) n’ont presque pas été portées (≤ 3 fois). Mettez-les en vente pour alléger votre dressing.
           </div>
-          <button className="btn btn-secondary btn-sm" onClick={() => setActiveFilter('À vendre')}>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={function () {
+              setActiveFilter('À vendre');
+            }}
+          >
             Voir les pièces à vendre
           </button>
         </div>
       )}
 
-      {/* Filtres, Recherche & Mode Carrousel/Grille */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
+      {/* Barre de filtres, champ de recherche et choix Carrousel / Grille */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          marginBottom: 20,
+          flexWrap: 'wrap'
+        }}
+      >
         <div className="tabs">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              className={`tab-pill ${activeFilter === f ? 'active' : ''}`}
-              onClick={() => setActiveFilter(f)}
-            >
-              {f}
-            </button>
-          ))}
+          {FILTERS.map(function (filter) {
+            const isSelected = activeFilter === filter;
+            return (
+              <button
+                key={filter}
+                className={`tab-pill ${isSelected ? 'active' : ''}`}
+                onClick={function () {
+                  setActiveFilter(filter);
+                }}
+              >
+                {filter}
+              </button>
+            );
+          })}
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -177,7 +285,9 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
               style={{ paddingLeft: 36 }}
               placeholder="Rechercher matière, couleur…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={function (event) {
+                setSearch(event.target.value);
+              }}
             />
           </div>
 
@@ -185,7 +295,9 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
             <button
               type="button"
               className={`ds-segmented-btn ${viewMode === 'carousel' ? 'active' : ''}`}
-              onClick={() => setViewMode('carousel')}
+              onClick={function () {
+                setViewMode('carousel');
+              }}
               title="Faire défiler"
             >
               <SlidersHorizontal size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
@@ -194,7 +306,9 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
             <button
               type="button"
               className={`ds-segmented-btn ${viewMode === 'grid' ? 'active' : ''}`}
-              onClick={() => setViewMode('grid')}
+              onClick={function () {
+                setViewMode('grid');
+              }}
               title="Vue grille"
             >
               <LayoutGrid size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
@@ -204,15 +318,19 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
         </div>
       </div>
 
-      {/* Contrôles de défilement si mode Carrousel */}
-      {viewMode === 'carousel' && filtered.length > 0 && (
+      {/* Flèches de navigation en mode Carrousel */}
+      {viewMode === 'carousel' && filteredGarments.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <span className="caption">Faites défiler horizontalement ou utilisez les flèches pour parcourir vos vêtements</span>
+          <span className="caption">
+            Faites défiler horizontalement ou utilisez les flèches pour parcourir vos vêtements
+          </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
               className="ds-icon-button"
-              onClick={() => scrollCarousel('left')}
+              onClick={function () {
+                scrollCarousel('left');
+              }}
               aria-label="Défiler à gauche"
             >
               <ChevronLeft size={18} />
@@ -220,7 +338,9 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
             <button
               type="button"
               className="ds-icon-button"
-              onClick={() => scrollCarousel('right')}
+              onClick={function () {
+                scrollCarousel('right');
+              }}
               aria-label="Défiler à droite"
             >
               <ChevronRight size={18} />
@@ -229,8 +349,8 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
         </div>
       )}
 
-      {/* Liste des vêtements (Carrousel défilant ou Grille) */}
-      {filtered.length === 0 ? (
+      {/* Liste des vêtements (ou message si aucun résultat) */}
+      {filteredGarments.length === 0 ? (
         <div className="card">
           <p className="caption">Aucune pièce ne correspond à ces critères dans ce dressing.</p>
         </div>
@@ -245,73 +365,86 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
           onMouseLeave={stopDragging}
           style={viewMode === 'carousel' ? { cursor: 'grab', userSelect: 'none' } : undefined}
         >
-          {filtered.map((g) => (
-            <article key={g.id} className="garment-card">
-              <div className="garment-image-wrapper">
-                <span className="color-swatch" style={{ backgroundColor: g.colorHex }} title={g.colorName} />
-                <button
-                  className={`fav-btn ${g.isFavorite ? 'active' : ''}`}
-                  onClick={() => onToggleFavorite(g.id)}
-                  aria-label="Favori"
-                >
-                  <Heart size={15} fill={g.isFavorite ? 'currentColor' : 'none'} />
-                </button>
-                <img src={g.imageUrl} alt={g.name} />
-              </div>
+          {filteredGarments.map(function (garment) {
+            const isUnused = unusedIds.includes(garment.id);
+            const resalePrice =
+              garment.estimatedResalePrice !== undefined ? garment.estimatedResalePrice : 40;
 
-              <h3 className="h3">{g.name}</h3>
-              <p className="caption">
-                {g.gender ?? 'Femme'} • {g.category} • {g.material} • Porté {g.wearCount}×
-              </p>
+            return (
+              <article key={garment.id} className="garment-card">
+                <div className="garment-image-wrapper">
+                  <span
+                    className="color-swatch"
+                    style={{ backgroundColor: garment.colorHex }}
+                    title={garment.colorName}
+                  />
+                  <button
+                    className={`fav-btn ${garment.isFavorite ? 'active' : ''}`}
+                    onClick={function () {
+                      onToggleFavorite(garment.id);
+                    }}
+                    aria-label="Favori"
+                  >
+                    <Heart size={15} fill={garment.isFavorite ? 'currentColor' : 'none'} />
+                  </button>
+                  <img src={garment.imageUrl} alt={garment.name} />
+                </div>
 
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0 12px' }}>
-                {g.waterproof && <span className="badge badge-sage">Imperméable</span>}
-                {g.material === 'Daim' && <span className="badge badge-warm">Sensible pluie</span>}
-                {unusedIds.has(g.id) && (
-                  <span className="badge badge-warm">
-                    <Tag size={11} /> Revente ~{g.estimatedResalePrice ?? 40}€
-                  </span>
-                )}
-              </div>
+                <h3 className="h3">{garment.name}</h3>
+                <p className="caption">
+                  {garment.gender || 'Femme'} • {garment.category} • {garment.material} • Porté {garment.wearCount}×
+                </p>
 
-              <div style={{ marginTop: 'auto', display: 'flex', gap: 6 }}>
-                <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => onIncrementWear(g.id)}>
-                  +1 porté
-                </button>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setEditing(g);
-                    setModalOpen(true);
-                  }}
-                  aria-label="Modifier"
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  className="btn btn-danger btn-sm"
-                  onClick={() => onDelete(g.id)}
-                  aria-label="Supprimer"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </article>
-          ))}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0 12px' }}>
+                  {garment.waterproof && <span className="badge badge-sage">Imperméable</span>}
+                  {garment.material === 'Daim' && <span className="badge badge-warm">Sensible pluie</span>}
+                  {isUnused && (
+                    <span className="badge badge-warm">
+                      <Tag size={11} /> Revente ~{resalePrice}€
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginTop: 'auto', display: 'flex', gap: 6 }}>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={function () {
+                      onIncrementWear(garment.id);
+                    }}
+                  >
+                    +1 porté
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={function () {
+                      setEditing(garment);
+                      setModalOpen(true);
+                    }}
+                    aria-label="Modifier"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    className="btn btn-danger btn-sm"
+                    onClick={function () {
+                      onDelete(garment.id);
+                    }}
+                    aria-label="Supprimer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
+      {/* Modale d'ajout / édition d'un vêtement */}
       {modalOpen && (
-        <GarmentModal
-          initial={editing}
-          onClose={() => setModalOpen(false)}
-          onSave={(saved) => {
-            if (editing) onUpdate(saved);
-            else onAdd(saved);
-            setModalOpen(false);
-          }}
-        />
+        <GarmentModal initial={editing} onClose={handleCloseModal} onSave={handleSaveGarment} />
       )}
     </div>
   );
-};
+}
