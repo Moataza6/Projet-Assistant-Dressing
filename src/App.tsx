@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
   BarChart3,
   Bot,
@@ -38,27 +38,61 @@ import { StatsShoppingPage } from './pages/StatsShoppingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AIAgentDrawer } from './components/AIAgentDrawer';
 
+/**
+ * Clé utilisée pour sauvegarder les données de l'utilisateur dans le navigateur (`localStorage`).
+ */
 const STORAGE_KEY = 'dressing_numerique_state_v7';
 
+interface NavItem {
+  id: AppPage;
+  label: string;
+  icon: ReactNode;
+}
+
+/**
+ * Lit les données sauvegardées dans `localStorage` au démarrage de l'application.
+ * Retourne `null` si rien n'est encore enregistré ou si les données sont invalides.
+ */
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) {
+      return null;
+    }
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-export const App: React.FC = () => {
-  const saved = useMemo(() => loadSavedState(), []);
+/**
+ * Composant principal `App` (déclaré avec une fonction classique `function`).
+ * Il contient l'état global de l'application (dressing, tenues, agenda, profil, météo)
+ * et affiche le menu latéral ainsi que la page active.
+ */
+export function App() {
+  // On charge les données sauvegardées une seule fois au démarrage
+  const savedState = loadSavedState();
 
+  // --- 1. ÉTATS GLOBAUX DE L'APPLICATION (useState) ---
   const [page, setPage] = useState<AppPage>('accueil');
-  const [wardrobe, setWardrobe] = useState<Garment[]>(saved?.wardrobe ?? INITIAL_GARMENTS);
-  const [outfits, setOutfits] = useState<Outfit[]>(saved?.outfits ?? INITIAL_OUTFITS);
-  const [events, setEvents] = useState<CalendarEvent[]>(saved?.events ?? INITIAL_EVENTS);
-  const [profile, setProfile] = useState<UserProfile>(saved?.profile ?? INITIAL_PROFILE);
-  const [skills, setSkills] = useState<AISkill[]>(saved?.skills ?? DEFAULT_AI_SKILLS);
+  const [wardrobe, setWardrobe] = useState<Garment[]>(
+    savedState && savedState.wardrobe ? savedState.wardrobe : INITIAL_GARMENTS
+  );
+  const [outfits, setOutfits] = useState<Outfit[]>(
+    savedState && savedState.outfits ? savedState.outfits : INITIAL_OUTFITS
+  );
+  const [events, setEvents] = useState<CalendarEvent[]>(
+    savedState && savedState.events ? savedState.events : INITIAL_EVENTS
+  );
+  const [profile, setProfile] = useState<UserProfile>(
+    savedState && savedState.profile ? savedState.profile : INITIAL_PROFILE
+  );
+  const [skills, setSkills] = useState<AISkill[]>(
+    savedState && savedState.skills ? savedState.skills : DEFAULT_AI_SKILLS
+  );
 
+  // Données chargées depuis les API externes (météo, jours fériés, boutique)
   const [weather, setWeather] = useState<WeatherData>({
     city: profile.city,
     temperature: 9,
@@ -71,40 +105,73 @@ export const App: React.FC = () => {
   });
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [storeProducts, setStoreProducts] = useState<StoreProduct[]>([]);
+
+  // État d'ouverture du tiroir Agent IA et message temporaire (toast)
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2800);
-  };
+  /**
+   * Affiche une petite notification en bas de l'écran pendant 2,8 secondes.
+   */
+  function showToast(message: string) {
+    setToast(message);
+    setTimeout(function () {
+      setToast(null);
+    }, 2800);
+  }
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ wardrobe, outfits, events, profile, skills })
-      );
-    } catch {
-      // ignore quota errors
-    }
-  }, [wardrobe, outfits, events, profile, skills]);
+  // --- 2. EFFETS SECONDAIRES (useEffect) ---
 
-  useEffect(() => {
-    fetchWeather(profile.city, profile.latitude, profile.longitude).then(setWeather);
-  }, [profile.city, profile.latitude, profile.longitude]);
-
-  useEffect(() => {
-    fetchPublicHolidays(2026, 'FR').then(setHolidays);
-    fetchStoreCatalog().then(setStoreProducts);
-  }, []);
-
-  const recommendations = useMemo(
-    () => filterNonDuplicateRecommendations(storeProducts, wardrobe),
-    [storeProducts, wardrobe]
+  // Sauvegarde automatique dans `localStorage` dès qu'une donnée importante change
+  useEffect(
+    function () {
+      try {
+        const dataToSave = {
+          wardrobe: wardrobe,
+          outfits: outfits,
+          events: events,
+          profile: profile,
+          skills: skills
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+      } catch {
+        // On ignore l'erreur si le stockage du navigateur est plein
+      }
+    },
+    [wardrobe, outfits, events, profile, skills]
   );
 
-  const navItems: Array<{ id: AppPage; label: string; icon: React.ReactNode }> = [
+  // Met à jour la météo lorsque la ville ou les coordonnées du profil changent
+  useEffect(
+    function () {
+      async function loadWeather() {
+        const freshWeather = await fetchWeather(profile.city, profile.latitude, profile.longitude);
+        setWeather(freshWeather);
+      }
+      loadWeather();
+    },
+    [profile.city, profile.latitude, profile.longitude]
+  );
+
+  // Charge les jours fériés 2026 et le catalogue boutique une seule fois au lancement (`[]`)
+  useEffect(function () {
+    async function loadInitialExternalData() {
+      const holidayList = await fetchPublicHolidays(2026, 'FR');
+      setHolidays(holidayList);
+
+      const catalog = await fetchStoreCatalog();
+      setStoreProducts(catalog);
+    }
+    loadInitialExternalData();
+  }, []);
+
+  // --- 3. DONNÉES PRÉPARÉES POUR L'AFFICHAGE ---
+
+  // Produits recommandés qui ne font pas doublon avec le dressing actuel
+  const recommendations = filterNonDuplicateRecommendations(storeProducts, wardrobe);
+
+  // Éléments du menu de navigation latéral
+  const navItems: NavItem[] = [
     { id: 'accueil', label: 'Accueil', icon: <Home size={17} /> },
     { id: 'dressing', label: 'Mon Dressing', icon: <Shirt size={17} /> },
     { id: 'createur', label: 'Créateur & Essayage', icon: <Sparkles size={17} /> },
@@ -116,11 +183,38 @@ export const App: React.FC = () => {
     { id: 'profil', label: 'Profil', icon: <User size={17} /> }
   ];
 
-  const handleToggleSkill = (id: string) => {
-    setSkills((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)));
-  };
+  // Initiales affichées si l'utilisateur n'a pas encore de photo de profil
+  const nameWords = profile.name.split(' ');
+  let userInitials = '';
+  for (const word of nameWords) {
+    if (word.length > 0) {
+      userInitials = userInitials + word[0];
+    }
+  }
+  userInitials = userInitials.slice(0, 2).toUpperCase();
 
-  const handleResetAll = () => {
+  // --- 4. FONCTIONS DE GESTION DES DONNÉES ---
+
+  function handleOpenAI() {
+    setAiDrawerOpen(true);
+  }
+
+  function handleCloseAI() {
+    setAiDrawerOpen(false);
+  }
+
+  function handleToggleSkill(skillId: string) {
+    setSkills(function (previousSkills) {
+      return previousSkills.map(function (skill) {
+        if (skill.id === skillId) {
+          return { ...skill, enabled: !skill.enabled };
+        }
+        return skill;
+      });
+    });
+  }
+
+  function handleResetAll() {
     localStorage.removeItem(STORAGE_KEY);
     setWardrobe(INITIAL_GARMENTS);
     setOutfits(INITIAL_OUTFITS);
@@ -128,10 +222,154 @@ export const App: React.FC = () => {
     setProfile(INITIAL_PROFILE);
     setSkills(DEFAULT_AI_SKILLS);
     showToast('Données de démonstration réinitialisées');
-  };
+  }
 
+  // Gestion des vêtements du dressing
+  function handleAddGarment(newGarment: Garment) {
+    setWardrobe(function (previousWardrobe) {
+      return [newGarment, ...previousWardrobe];
+    });
+    showToast(`« ${newGarment.name} » ajouté au dressing`);
+  }
+
+  function handleUpdateGarment(updatedGarment: Garment) {
+    setWardrobe(function (previousWardrobe) {
+      return previousWardrobe.map(function (garment) {
+        if (garment.id === updatedGarment.id) {
+          return updatedGarment;
+        }
+        return garment;
+      });
+    });
+    showToast(`« ${updatedGarment.name} » mis à jour`);
+  }
+
+  function handleDeleteGarment(garmentId: string) {
+    setWardrobe(function (previousWardrobe) {
+      return previousWardrobe.filter(function (garment) {
+        return garment.id !== garmentId;
+      });
+    });
+    showToast('Pièce supprimée du dressing');
+  }
+
+  function handleToggleGarmentFavorite(garmentId: string) {
+    setWardrobe(function (previousWardrobe) {
+      return previousWardrobe.map(function (garment) {
+        if (garment.id === garmentId) {
+          return { ...garment, isFavorite: !garment.isFavorite };
+        }
+        return garment;
+      });
+    });
+  }
+
+  function handleIncrementWear(garmentId: string) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    setWardrobe(function (previousWardrobe) {
+      return previousWardrobe.map(function (garment) {
+        if (garment.id === garmentId) {
+          return {
+            ...garment,
+            wearCount: garment.wearCount + 1,
+            lastWornDate: todayIso
+          };
+        }
+        return garment;
+      });
+    });
+  }
+
+  // Gestion des tenues
+  function handleSaveSuggestedOutfit(
+    title: string,
+    garmentIds: string[],
+    occasion: Outfit['occasion'],
+    reason: string
+  ) {
+    const newOutfit: Outfit = {
+      id: `o-${Date.now()}`,
+      name: title,
+      garmentIds: garmentIds,
+      occasion: occasion,
+      isFavorite: true,
+      createdAt: new Date().toISOString().slice(0, 10),
+      weatherNote: reason,
+      aiGenerated: true
+    };
+
+    setOutfits(function (previousOutfits) {
+      return [newOutfit, ...previousOutfits];
+    });
+    showToast(`Tenue « ${title} » ajoutée aux favoris`);
+  }
+
+  function handleSaveOutfit(outfit: Outfit) {
+    setOutfits(function (previousOutfits) {
+      return [outfit, ...previousOutfits];
+    });
+    showToast(`Tenue « ${outfit.name} » enregistrée`);
+  }
+
+  function handleToggleOutfitFavorite(outfitId: string) {
+    setOutfits(function (previousOutfits) {
+      return previousOutfits.map(function (outfit) {
+        if (outfit.id === outfitId) {
+          return { ...outfit, isFavorite: !outfit.isFavorite };
+        }
+        return outfit;
+      });
+    });
+  }
+
+  function handleDeleteOutfit(outfitId: string) {
+    setOutfits(function (previousOutfits) {
+      return previousOutfits.filter(function (outfit) {
+        return outfit.id !== outfitId;
+      });
+    });
+  }
+
+  // Gestion des événements du calendrier
+  function handleAddEvent(newEvent: CalendarEvent) {
+    setEvents(function (previousEvents) {
+      return [...previousEvents, newEvent];
+    });
+    showToast('Événement ajouté au calendrier');
+  }
+
+  function handleDeleteEvent(eventId: string) {
+    setEvents(function (previousEvents) {
+      return previousEvents.filter(function (ev) {
+        return ev.id !== eventId;
+      });
+    });
+  }
+
+  // Gestion du profil et de la ville météo
+  function handleUpdateProfilePhoto(userPhotoUrl: string) {
+    setProfile(function (previousProfile) {
+      return { ...previousProfile, userPhotoUrl: userPhotoUrl };
+    });
+    showToast('Photo portrait mise à jour');
+  }
+
+  function handleChangeCity(city: string, latitude: number, longitude: number) {
+    setProfile(function (previousProfile) {
+      return { ...previousProfile, city: city, latitude: latitude, longitude: longitude };
+    });
+    showToast(`Météo mise à jour pour ${city}`);
+  }
+
+  function handleSaveProfile(updatedProfile: UserProfile) {
+    setProfile(updatedProfile);
+    showToast('Profil sauvegardé');
+  }
+
+  // --- 5. RENDU VISUEL (JSX) ---
   return (
     <div className="app-layout">
+      {/* Barre latérale de navigation */}
       <aside className="sidebar">
         <div className="sidebar-brand" style={{ padding: '6px 14px 20px' }}>
           <h2 className="h2" style={{ letterSpacing: '-0.5px', lineHeight: 1.15 }}>
@@ -142,22 +380,33 @@ export const App: React.FC = () => {
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'inherit', gap: 4 }}>
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${page === item.id ? 'active' : ''}`}
-              onClick={() => setPage(item.id)}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {navItems.map(function (item) {
+            const isActive = page === item.id;
+            return (
+              <button
+                key={item.id}
+                className={`nav-item ${isActive ? 'active' : ''}`}
+                onClick={function () {
+                  setPage(item.id);
+                }}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="sidebar-footer" style={{ marginTop: 'auto', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* Pied de barre latérale : accès rapide au profil et bouton Agent IA */}
+        <div
+          className="sidebar-footer"
+          style={{ marginTop: 'auto', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}
+        >
           <button
             type="button"
-            onClick={() => setPage('profil')}
+            onClick={function () {
+              setPage('profil');
+            }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -175,33 +424,36 @@ export const App: React.FC = () => {
               {profile.userPhotoUrl ? (
                 <img src={profile.userPhotoUrl} alt={profile.name} />
               ) : (
-                profile.name
-                  .split(' ')
-                  .map((p) => p[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()
+                userInitials
               )}
               <span className="ds-avatar-status" title="Profil actif" />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--ds-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: 13.5,
+                  color: 'var(--ds-text-primary)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
                 {profile.name}
               </div>
-              <div className="caption">{profile.stylePreference} • {profile.city}</div>
+              <div className="caption">
+                {profile.stylePreference} • {profile.city}
+              </div>
             </div>
           </button>
 
-          <button
-            className="btn btn-primary"
-            style={{ width: '100%' }}
-            onClick={() => setAiDrawerOpen(true)}
-          >
+          <button className="btn btn-primary" style={{ width: '100%' }} onClick={handleOpenAI}>
             <Bot size={16} /> Styliste IA
           </button>
         </div>
       </aside>
 
+      {/* Contenu principal : affiche uniquement la page correspondant à `page` */}
       <main className="main-content">
         {page === 'accueil' && (
           <HomePage
@@ -213,55 +465,19 @@ export const App: React.FC = () => {
             holidays={holidays}
             recommendations={recommendations}
             onNavigate={setPage}
-            onOpenAI={() => setAiDrawerOpen(true)}
-            onSaveSuggestedOutfit={(title, garmentIds, occasion, reason) => {
-              setOutfits((prev) => [
-                {
-                  id: `o-${Date.now()}`,
-                  name: title,
-                  garmentIds,
-                  occasion,
-                  isFavorite: true,
-                  createdAt: new Date().toISOString().slice(0, 10),
-                  weatherNote: reason,
-                  aiGenerated: true
-                },
-                ...prev
-              ]);
-              showToast(`Tenue « ${title} » ajoutée aux favoris`);
-            }}
+            onOpenAI={handleOpenAI}
+            onSaveSuggestedOutfit={handleSaveSuggestedOutfit}
           />
         )}
 
         {page === 'dressing' && (
           <WardrobePage
             wardrobe={wardrobe}
-            onAdd={(g) => {
-              setWardrobe((prev) => [g, ...prev]);
-              showToast(`« ${g.name} » ajouté au dressing`);
-            }}
-            onUpdate={(g) => {
-              setWardrobe((prev) => prev.map((x) => (x.id === g.id ? g : x)));
-              showToast(`« ${g.name} » mis à jour`);
-            }}
-            onDelete={(id) => {
-              setWardrobe((prev) => prev.filter((x) => x.id !== id));
-              showToast('Pièce supprimée du dressing');
-            }}
-            onToggleFavorite={(id) =>
-              setWardrobe((prev) =>
-                prev.map((x) => (x.id === id ? { ...x, isFavorite: !x.isFavorite } : x))
-              )
-            }
-            onIncrementWear={(id) =>
-              setWardrobe((prev) =>
-                prev.map((x) =>
-                  x.id === id
-                    ? { ...x, wearCount: x.wearCount + 1, lastWornDate: new Date().toISOString().slice(0, 10) }
-                    : x
-                )
-              )
-            }
+            onAdd={handleAddGarment}
+            onUpdate={handleUpdateGarment}
+            onDelete={handleDeleteGarment}
+            onToggleFavorite={handleToggleGarmentFavorite}
+            onIncrementWear={handleIncrementWear}
           />
         )}
 
@@ -272,14 +488,8 @@ export const App: React.FC = () => {
             profile={profile}
             weather={weather}
             skills={skills}
-            onSaveOutfit={(outfit) => {
-              setOutfits((prev) => [outfit, ...prev]);
-              showToast(`Tenue « ${outfit.name} » enregistrée`);
-            }}
-            onUpdateProfilePhoto={(userPhotoUrl) => {
-              setProfile((prev) => ({ ...prev, userPhotoUrl }));
-              showToast('Photo portrait mise à jour');
-            }}
+            onSaveOutfit={handleSaveOutfit}
+            onUpdateProfilePhoto={handleUpdateProfilePhoto}
           />
         )}
 
@@ -289,23 +499,13 @@ export const App: React.FC = () => {
             holidays={holidays}
             outfits={outfits}
             wardrobe={wardrobe}
-            onAddEvent={(ev) => {
-              setEvents((prev) => [...prev, ev]);
-              showToast('Événement ajouté au calendrier');
-            }}
-            onDeleteEvent={(id) => setEvents((prev) => prev.filter((e) => e.id !== id))}
+            onAddEvent={handleAddEvent}
+            onDeleteEvent={handleDeleteEvent}
           />
         )}
 
         {page === 'meteo' && (
-          <WeatherPage
-            weather={weather}
-            wardrobe={wardrobe}
-            onChangeCity={(city, latitude, longitude) => {
-              setProfile((prev) => ({ ...prev, city, latitude, longitude }));
-              showToast(`Météo mise à jour pour ${city}`);
-            }}
-          />
+          <WeatherPage weather={weather} wardrobe={wardrobe} onChangeCity={handleChangeCity} />
         )}
 
         {page === 'couleurs' && <ColorsPage wardrobe={wardrobe} />}
@@ -314,17 +514,9 @@ export const App: React.FC = () => {
           <FavoritesPage
             wardrobe={wardrobe}
             outfits={outfits}
-            onToggleGarmentFavorite={(id) =>
-              setWardrobe((prev) =>
-                prev.map((g) => (g.id === id ? { ...g, isFavorite: !g.isFavorite } : g))
-              )
-            }
-            onToggleOutfitFavorite={(id) =>
-              setOutfits((prev) =>
-                prev.map((o) => (o.id === id ? { ...o, isFavorite: !o.isFavorite } : o))
-              )
-            }
-            onDeleteOutfit={(id) => setOutfits((prev) => prev.filter((o) => o.id !== id))}
+            onToggleGarmentFavorite={handleToggleGarmentFavorite}
+            onToggleOutfitFavorite={handleToggleOutfitFavorite}
+            onDeleteOutfit={handleDeleteOutfit}
           />
         )}
 
@@ -335,27 +527,23 @@ export const App: React.FC = () => {
         {page === 'profil' && (
           <ProfilePage
             profile={profile}
-            onSaveProfile={(p) => {
-              setProfile(p);
-              showToast('Profil sauvegardé');
-            }}
+            onSaveProfile={handleSaveProfile}
             onResetAllData={handleResetAll}
           />
         )}
       </main>
 
+      {/* Bouton flottant pour ouvrir l'Agent IA (visible quand le tiroir est fermé) */}
       {!aiDrawerOpen && (
-        <button
-          className="btn btn-primary ai-fab"
-          onClick={() => setAiDrawerOpen(true)}
-        >
+        <button className="btn btn-primary ai-fab" onClick={handleOpenAI}>
           <Bot size={18} /> Styliste IA
         </button>
       )}
 
+      {/* Tiroir latéral de l'Agent Styliste IA */}
       <AIAgentDrawer
         isOpen={aiDrawerOpen}
-        onClose={() => setAiDrawerOpen(false)}
+        onClose={handleCloseAI}
         skills={skills}
         onToggleSkill={handleToggleSkill}
         profile={profile}
@@ -363,6 +551,7 @@ export const App: React.FC = () => {
         wardrobe={wardrobe}
       />
 
+      {/* Notification temporaire (toast) */}
       {toast && (
         <div
           style={{
@@ -385,6 +574,6 @@ export const App: React.FC = () => {
       )}
     </div>
   );
-};
+}
 
 export default App;

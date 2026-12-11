@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import { ChangeEvent, FormEvent, useState } from 'react';
 import { Camera, RotateCcw, Save, Upload, User } from 'lucide-react';
 import { UserProfile } from '../types/dressing';
 import { searchCityCoordinates } from '../services/weatherApi';
 import { CameraModal } from '../components/CameraModal';
 
+/**
+ * Props (paramètres) reçus par la page de profil utilisateur.
+ */
 interface ProfilePageProps {
   profile: UserProfile;
   onSaveProfile: (p: UserProfile) => void;
@@ -12,53 +15,98 @@ interface ProfilePageProps {
 
 const STYLES: UserProfile['stylePreference'][] = ['Minimaliste', 'Chic', 'Streetwear', 'Classique'];
 
-export const ProfilePage: React.FC<ProfilePageProps> = ({
-  profile,
-  onSaveProfile,
-  onResetAllData
-}) => {
+/**
+ * Composant `ProfilePage` (déclaré avec une fonction classique `function`).
+ * Permet de modifier les informations personnelles, les mensurations et la photo d'avatar.
+ */
+export function ProfilePage(props: ProfilePageProps) {
+  const { profile, onSaveProfile, onResetAllData } = props;
+
+  // --- 1. ÉTATS LOCAUX (useState) ---
+  // Copie locale du profil pour pouvoir modifier les champs avant de cliquer sur "Enregistrer"
   const [form, setForm] = useState<UserProfile>(profile);
+  // Affiche un message "Profil enregistré ✓" pendant 3 secondes après la sauvegarde
   const [savedNotice, setSavedNotice] = useState(false);
+  // Contrôle l'ouverture de la modale caméra
   const [cameraOpen, setCameraOpen] = useState(false);
 
-  const handlePhotoFile = (file?: File) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({ ...prev, userPhotoUrl: String(reader.result) }));
-    reader.readAsDataURL(file);
-  };
+  // --- 2. FONCTIONS DE GESTION ---
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    let updated = { ...form };
+  /**
+   * Lit un fichier photo choisi par l'utilisateur et le met dans `form.userPhotoUrl`.
+   */
+  function handlePhotoFile(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files;
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function () {
+      const dataUrl = String(reader.result);
+      setForm(function (previousForm) {
+        return { ...previousForm, userPhotoUrl: dataUrl };
+      });
+    };
+    reader.readAsDataURL(files[0]);
+  }
+
+  /**
+   * Enregistre le profil : si la ville a changé, on cherche ses coordonnées GPS avant de sauvegarder.
+   */
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+
+    let updatedProfile: UserProfile = { ...form };
+
     if (form.city !== profile.city) {
       const coords = await searchCityCoordinates(form.city);
       if (coords) {
-        updated = {
-          ...updated,
+        updatedProfile = {
+          ...updatedProfile,
           city: coords.name,
           latitude: coords.latitude,
           longitude: coords.longitude
         };
       }
     }
-    onSaveProfile(updated);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
-  };
 
+    onSaveProfile(updatedProfile);
+    setSavedNotice(true);
+    setTimeout(function () {
+      setSavedNotice(false);
+    }, 3000);
+  }
+
+  function handleOpenCamera() {
+    setCameraOpen(true);
+  }
+
+  function handleCloseCamera() {
+    setCameraOpen(false);
+  }
+
+  function handleCameraCapture(dataUrl: string) {
+    setForm(function (previousForm) {
+      return { ...previousForm, userPhotoUrl: dataUrl };
+    });
+    setCameraOpen(false);
+  }
+
+  // --- 3. RENDU VISUEL (JSX) ---
   return (
     <div>
       <header style={{ marginBottom: 24 }}>
-        <p className="caption">COMPTE & PRÉFÉRENCES</p>
-        <h1 className="h1">Mon Profil & Configuration IA</h1>
+        <p className="caption">COMPTE &amp; PRÉFÉRENCES</p>
+        <h1 className="h1">Mon Profil &amp; Configuration IA</h1>
       </header>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 820 }}>
+        {/* Bloc 1 : Informations générales et style */}
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <User size={18} />
-            <h2 className="h2">Informations & Style</h2>
+            <h2 className="h2">Informations &amp; Style</h2>
           </div>
 
           <div className="two-col-grid">
@@ -67,7 +115,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <input
                 className="input-field"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={function (event) {
+                  setForm({ ...form, name: event.target.value });
+                }}
               />
             </div>
 
@@ -76,7 +126,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <input
                 className="input-field"
                 value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                onChange={function (event) {
+                  setForm({ ...form, city: event.target.value });
+                }}
               />
             </div>
           </div>
@@ -87,13 +139,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <select
                 className="select-field"
                 value={form.stylePreference}
-                onChange={(e) =>
-                  setForm({ ...form, stylePreference: e.target.value as UserProfile['stylePreference'] })
-                }
+                onChange={function (event) {
+                  setForm({
+                    ...form,
+                    stylePreference: event.target.value as UserProfile['stylePreference']
+                  });
+                }}
               >
-                {STYLES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
+                {STYLES.map(function (styleName) {
+                  return (
+                    <option key={styleName} value={styleName}>
+                      {styleName}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -102,12 +161,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <input
                 className="input-field"
                 value={form.morphology}
-                onChange={(e) => setForm({ ...form, morphology: e.target.value })}
+                onChange={function (event) {
+                  setForm({ ...form, morphology: event.target.value });
+                }}
               />
             </div>
           </div>
         </section>
 
+        {/* Bloc 2 : Mensurations */}
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <h2 className="h2">Mensurations</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
@@ -117,57 +179,61 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="number"
                 className="input-field"
                 value={form.measurements.heightCm}
-                onChange={(e) =>
+                onChange={function (event) {
                   setForm({
                     ...form,
-                    measurements: { ...form.measurements, heightCm: Number(e.target.value) }
-                  })
-                }
+                    measurements: { ...form.measurements, heightCm: Number(event.target.value) }
+                  });
+                }}
               />
             </div>
+
             <div className="form-group">
               <label className="form-label">Taille haut</label>
               <input
                 className="input-field"
                 value={form.measurements.topSize}
-                onChange={(e) =>
+                onChange={function (event) {
                   setForm({
                     ...form,
-                    measurements: { ...form.measurements, topSize: e.target.value }
-                  })
-                }
+                    measurements: { ...form.measurements, topSize: event.target.value }
+                  });
+                }}
               />
             </div>
+
             <div className="form-group">
               <label className="form-label">Taille bas</label>
               <input
                 className="input-field"
                 value={form.measurements.bottomSize}
-                onChange={(e) =>
+                onChange={function (event) {
                   setForm({
                     ...form,
-                    measurements: { ...form.measurements, bottomSize: e.target.value }
-                  })
-                }
+                    measurements: { ...form.measurements, bottomSize: event.target.value }
+                  });
+                }}
               />
             </div>
+
             <div className="form-group">
               <label className="form-label">Pointure</label>
               <input
                 type="number"
                 className="input-field"
                 value={form.measurements.shoeSize}
-                onChange={(e) =>
+                onChange={function (event) {
                   setForm({
                     ...form,
-                    measurements: { ...form.measurements, shoeSize: Number(e.target.value) }
-                  })
-                }
+                    measurements: { ...form.measurements, shoeSize: Number(event.target.value) }
+                  });
+                }}
               />
             </div>
           </div>
         </section>
 
+        {/* Bloc 3 : Photo pour l'essayage virtuel */}
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Camera size={18} />
@@ -206,36 +272,32 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setCameraOpen(true)}
-                >
+                <button type="button" className="btn btn-primary btn-sm" onClick={handleOpenCamera}>
                   <Camera size={14} /> Prendre une photo (Caméra)
                 </button>
                 <label className="btn btn-secondary btn-sm">
                   <Upload size={14} /> Importer une photo
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => handlePhotoFile(e.target.files?.[0])}
-                  />
+                  <input type="file" accept="image/*" hidden onChange={handlePhotoFile} />
                 </label>
               </div>
+
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span className="caption">Ou choisir un avatar :</span>
                 <button
                   type="button"
                   className={`tab-pill ${form.userPhotoUrl === '/images/avatars/femme.jpg' ? 'active' : ''}`}
-                  onClick={() => setForm((prev) => ({ ...prev, userPhotoUrl: '/images/avatars/femme.jpg' }))}
+                  onClick={function () {
+                    setForm({ ...form, userPhotoUrl: '/images/avatars/femme.jpg' });
+                  }}
                 >
                   Avatar Femme
                 </button>
                 <button
                   type="button"
                   className={`tab-pill ${form.userPhotoUrl === '/images/avatars/homme.jpg' ? 'active' : ''}`}
-                  onClick={() => setForm((prev) => ({ ...prev, userPhotoUrl: '/images/avatars/homme.jpg' }))}
+                  onClick={function () {
+                    setForm({ ...form, userPhotoUrl: '/images/avatars/homme.jpg' });
+                  }}
                 >
                   Avatar Homme
                 </button>
@@ -244,6 +306,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </section>
 
+        {/* Boutons de réinitialisation et de sauvegarde */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <button type="button" className="btn btn-danger" onClick={onResetAllData}>
             <RotateCcw size={15} /> Réinitialiser les données de démo
@@ -258,17 +321,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
       </form>
 
+      {/* Modale caméra affichée uniquement si `cameraOpen` est true */}
       {cameraOpen && (
         <CameraModal
           title="Prendre ma photo de profil"
           initialFacingMode="user"
-          onCapture={(dataUrl) => {
-            setForm((prev) => ({ ...prev, userPhotoUrl: dataUrl }));
-            setCameraOpen(false);
-          }}
-          onClose={() => setCameraOpen(false)}
+          onCapture={handleCameraCapture}
+          onClose={handleCloseCamera}
         />
       )}
     </div>
   );
-};
+}

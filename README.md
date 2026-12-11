@@ -81,3 +81,5 @@ VITE_OPENROUTER_API_KEY=votre_cle_openrouter
 - **Modèle** : `google/gemini-nano-banana-2.1` (multimodal texte + images, `modalities: ['image', 'text']`).
 - **Sécurité** : clé lue depuis `import.meta.env.VITE_OPENROUTER_API_KEY` (`.env` dans `.gitignore`, jamais commitée).
 - **Gestion des erreurs** : bloc `try / catch` avec moteur local basé sur les Skills dans `src/services/openRouterApi.ts`.
+
+test
